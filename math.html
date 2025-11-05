@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Visualizer - Визуализация математических задач</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4a6fa5;
+            --secondary: #6b8cbc;
+            --accent: #ff6b6b;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --success: #51cf66;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            color: var(--dark);
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: var(--primary);
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .input-section {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .visualization-section {
+            flex: 2;
+            min-width: 300px;
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5ee;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .examples {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        
+        .examples h3 {
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+        
+        .example-item {
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .example-item:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: block;
+            width: 100%;
+        }
+        
+        button:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+        
+        .visualization-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+            border: 2px dashed #e1e5ee;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        canvas {
+            max-width: 100%;
+            max-height: 100%;
+        }
+        
+        .visualization-info {
+            padding: 15px;
+            background: #f1f5f9;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e1e5ee;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab.active {
+            border-bottom: 3px solid var(--primary);
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .loader {
+            display: none;
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--secondary);
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Math Visualizer</h1>
+            <p class="subtitle">Введите условие математической задачи и мгновенно получите её графическое представление</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="input-section">
+                <div class="input-group">
+                    <label for="problem-input">Введите условие задачи:</label>
+                    <textarea id="problem-input" placeholder="Пример: построить график функции y = x² или найти площадь треугольника со сторонами 3, 4, 5"></textarea>
+                </div>
+                
+                <button id="visualize-btn">Визуализировать</button>
+                
+                <div class="examples">
+                    <h3>Примеры задач:</h3>
+                    <div class="example-item" data-example="построить график функции y = x²">y = x² (парабола)</div>
+                    <div class="example-item" data-example="график синусоиды y = sin(x)">y = sin(x) (синусоида)</div>
+                    <div class="example-item" data-example="прямая y = 2x + 1">y = 2x + 1 (линейная функция)</div>
+                    <div class="example-item" data-example="треугольник со сторонами 3, 4, 5">Треугольник 3-4-5</div>
+                    <div class="example-item" data-example="окружность радиусом 5">Окружность радиусом 5</div>
+                </div>
+            </div>
+            
+            <div class="visualization-section">
+                <div class="tabs">
+                    <div class="tab active" data-tab="graph">График</div>
+                    <div class="tab" data-tab="geometry">Чертеж</div>
+                    <div class="tab" data-tab="analysis">Анализ</div>
+                </div>
+                
+                <div class="tab-content active" id="graph-tab">
+                    <div class="visualization-container">
+                        <div class="loader" id="graph-loader"></div>
+                        <canvas id="graph-canvas"></canvas>
+                    </div>
+                    <div class="visualization-info" id="graph-info">
+                        Введите задачу для отображения графика
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="geometry-tab">
+                    <div class="visualization-container">
+                        <div class="loader" id="geometry-loader"></div>
+                        <canvas id="geometry-canvas"></canvas>
+                    </div>
+                    <div class="visualization-info" id="geometry-info">
+                        Введите геометрическую задачу для отображения чертежа
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="analysis-tab">
+                    <div class="visualization-info" id="analysis-info">
+                        <p>Анализ задачи появится здесь после ввода</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Math Visualizer &copy; 2023 | Инструмент для визуализации математических задач</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Элементы DOM
+            const problemInput = document.getElementById('problem-input');
+            const visualizeBtn = document.getElementById('visualize-btn');
+            const graphCanvas = document.getElementById('graph-canvas');
+            const geometryCanvas = document.getElementById('geometry-canvas');
+            const graphInfo = document.getElementById('graph-info');
+            const geometryInfo = document.getElementById('geometry-info');
+            const analysisInfo = document.getElementById('analysis-info');
+            const exampleItems = document.querySelectorAll('.example-item');
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const graphLoader = document.getElementById('graph-loader');
+            const geometryLoader = document.getElementById('geometry-loader');
+            
+            // Контексты для canvas
+            const graphCtx = graphCanvas.getContext('2d');
+            const geometryCtx = geometryCanvas.getContext('2d');
+            
+            // Инициализация размеров canvas
+            function initCanvasSizes() {
+                const container = document.querySelector('.visualization-container');
+                graphCanvas.width = container.clientWidth;
+                graphCanvas.height = container.clientHeight;
+                geometryCanvas.width = container.clientWidth;
+                geometryCanvas.height = container.clientHeight;
+            }
+            
+            initCanvasSizes();
+            window.addEventListener('resize', initCanvasSizes);
+            
+            // Обработчики вкладок
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    
+                    // Убираем активный класс у всех вкладок и контента
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    
+                    // Добавляем активный класс текущей вкладке и контенту
+                    this.classList.add('active');
+                    document.getElementById(`${tabId}-tab`).classList.add('active');
+                });
+            });
+            
+            // Обработчики примеров
+            exampleItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const exampleText = this.getAttribute('data-example');
+                    problemInput.value = exampleText;
+                });
+            });
+            
+            // Основная функция визуализации
+            visualizeBtn.addEventListener('click', function() {
+                const problemText = problemInput.value.trim().toLowerCase();
+                
+                if (!problemText) {
+                    alert('Пожалуйста, введите условие задачи');
+                    return;
+                }
+                
+                // Показываем загрузку
+                graphLoader.style.display = 'block';
+                geometryLoader.style.display = 'block';
+                
+                // Имитация обработки (в реальном приложении здесь был бы анализ текста)
+                setTimeout(() => {
+                    // Скрываем загрузку
+                    graphLoader.style.display = 'none';
+                    geometryLoader.style.display = 'none';
+                    
+                    // Анализ введенного текста и выбор типа визуализации
+                    if (problemText.includes('график') || problemText.includes('функци') || problemText.includes('y =')) {
+                        visualizeFunction(problemText);
+                        // Активируем вкладку с графиком
+                        tabs[0].click();
+                    } else if (problemText.includes('треугольник') || problemText.includes('окружность') || 
+                              problemText.includes('прямоугольник') || problemText.includes('квадрат')) {
+                        visualizeGeometry(problemText);
+                        // Активируем вкладку с геометрией
+                        tabs[1].click();
+                    } else {
+                        // По умолчанию строим график функции
+                        visualizeFunction(problemText);
+                        tabs[0].click();
+                    }
+                    
+                    // Обновляем анализ
+                    updateAnalysis(problemText);
+                }, 1000);
+            });
+            
+            // Функция визуализации графика
+            function visualizeFunction(problemText) {
+                // Очищаем canvas
+                graphCtx.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
+                
+                // Извлекаем функцию из текста (упрощенная логика)
+                let functionExpr = 'x';
+                
+                if (problemText.includes('x²') || problemText.includes('x^2')) {
+                    functionExpr = 'x*x';
+                } else if (problemText.includes('sin')) {
+                    functionExpr = 'Math.sin(x)';
+                } else if (problemText.includes('cos')) {
+                    functionExpr = 'Math.cos(x)';
+                } else if (problemText.includes('x³') || problemText.includes('x^3')) {
+                    functionExpr = 'x*x*x';
+                } else {
+                    // Попытка извлечь выражение после y =
+                    const match = problemText.match(/y\s*=\s*([^,\n]+)/);
+                    if (match) {
+                        functionExpr = match[1]
+                            .replace(/\s/g, '')
+                            .replace(/\^/g, '**')
+                            .replace(/²/g, '**2')
+                            .replace(/³/g, '**3');
+                    }
+                }
+                
+                // Генерируем данные для графика
+                const data = [];
+                for (let x = -10; x <= 10; x += 0.1) {
+                    try {
+                        const y = eval(functionExpr);
+                        if (isFinite(y)) {
+                            data.push({x, y});
+                        }
+                    } catch (e) {
+                        // Игнорируем ошибки вычисления
+                    }
+                }
+                
+                // Рисуем график
+                drawGraph(data, functionExpr);
+                
+                // Обновляем информацию
+                graphInfo.textContent = `График функции: y = ${functionExpr.replace(/\*\*/g, '^')}`;
+            }
+            
+            // Функция рисования графика
+            function drawGraph(data, functionExpr) {
+                // Определяем границы данных
+                let minX = -10, maxX = 10;
+                let minY = -10, maxY = 10;
+                
+                if (data.length > 0) {
+                    minY = Math.min(...data.map(p => p.y));
+                    maxY = Math.max(...data.map(p => p.y));
+                    
+                    // Добавляем отступы
+                    const yRange = maxY - minY;
+                    minY -= yRange * 0.1;
+                    maxY += yRange * 0.1;
+                }
+                
+                // Масштабирование координат
+                const scaleX = graphCanvas.width / (maxX - minX);
+                const scaleY = graphCanvas.height / (maxY - minY);
+                
+                // Функция преобразования координат
+                const transformX = x => (x - minX) * scaleX;
+                const transformY = y => graphCanvas.height - (y - minY) * scaleY;
+                
+                // Очищаем canvas
+                graphCtx.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
+                
+                // Рисуем оси координат
+                graphCtx.strokeStyle = '#ccc';
+                graphCtx.lineWidth = 1;
+                
+                // Ось Y
+                const zeroX = transformX(0);
+                if (zeroX >= 0 && zeroX <= graphCanvas.width) {
+                    graphCtx.beginPath();
+                    graphCtx.moveTo(zeroX, 0);
+                    graphCtx.lineTo(zeroX, graphCanvas.height);
+                    graphCtx.stroke();
+                }
+                
+                // Ось X
+                const zeroY = transformY(0);
+                if (zeroY >= 0 && zeroY <= graphCanvas.height) {
+                    graphCtx.beginPath();
+                    graphCtx.moveTo(0, zeroY);
+                    graphCtx.lineTo(graphCanvas.width, zeroY);
+                    graphCtx.stroke();
+                }
+                
+                // Рисуем график
+                graphCtx.strokeStyle = '#4a6fa5';
+                graphCtx.lineWidth = 2;
+                graphCtx.beginPath();
+                
+                let firstPoint = true;
+                for (const point of data) {
+                    const x = transformX(point.x);
+                    const y = transformY(point.y);
+                    
+                    if (firstPoint) {
+                        graphCtx.moveTo(x, y);
+                        firstPoint = false;
+                    } else {
+                        graphCtx.lineTo(x, y);
+                    }
+                }
+                
+                graphCtx.stroke();
+            }
+            
+            // Функция визуализации геометрических фигур
+            function visualizeGeometry(problemText) {
+                // Очищаем canvas
+                geometryCtx.clearRect(0, 0, geometryCanvas.width, geometryCanvas.height);
+                
+                // Определяем тип фигуры и параметры
+                if (problemText.includes('треугольник')) {
+                    drawTriangle(problemText);
+                } else if (problemText.includes('окружность')) {
+                    drawCircle(problemText);
+                } else if (problemText.includes('прямоугольник')) {
+                    drawRectangle(problemText);
+                } else if (problemText.includes('квадрат')) {
+                    drawSquare(problemText);
+                } else {
+                    geometryInfo.textContent = 'Не удалось распознать геометрическую фигуру в задаче';
+                }
+            }
+            
+            // Функция рисования треугольника
+            function drawTriangle(problemText) {
+                // Извлекаем стороны треугольника (упрощенная логика)
+                const sides = problemText.match(/\d+/g);
+                let a = 3, b = 4, c = 5; // значения по умолчанию
+                
+                if (sides && sides.length >= 3) {
+                    a = parseInt(sides[0]);
+                    b = parseInt(sides[1]);
+                    c = parseInt(sides[2]);
+                }
+                
+                // Проверяем, может ли существовать треугольник с такими сторонами
+                if (a + b <= c || a + c <= b || b + c <= a) {
+                    geometryInfo.textContent = 'Треугольник с такими сторонами не существует';
+                    return;
+                }
+                
+                // Вычисляем координаты вершин треугольника
+                const centerX = geometryCanvas.width / 2;
+                const centerY = geometryCanvas.height / 2;
+                
+                // Упрощенный расчет координат
+                const scale = Math.min(geometryCanvas.width, geometryCanvas.height) / Math.max(a, b, c) / 2;
+                
+                // Первая вершина
+                const x1 = centerX;
+                const y1 = centerY - b * scale / 2;
+                
+                // Вторая вершина
+                const x2 = centerX - a * scale / 2;
+                const y2 = centerY + b * scale / 2;
+                
+                // Третья вершина
+                const x3 = centerX + a * scale / 2;
+                const y3 = centerY + b * scale / 2;
+                
+                // Рисуем треугольник
+                geometryCtx.strokeStyle = '#4a6fa5';
+                geometryCtx.lineWidth = 2;
+                geometryCtx.beginPath();
+                geometryCtx.moveTo(x1, y1);
+                geometryCtx.lineTo(x2, y2);
+                geometryCtx.lineTo(x3, y3);
+                geometryCtx.closePath();
+                geometryCtx.stroke();
+                
+                // Подписываем стороны
+                geometryCtx.fillStyle = '#333';
+                geometryCtx.font = '14px Arial';
+                geometryCtx.textAlign = 'center';
+                
+                // Сторона a
+                const midXa = (x2 + x3) / 2;
+                const midYa = (y2 + y3) / 2;
+                geometryCtx.fillText(`a = ${a}`, midXa, midYa);
+                
+                // Сторона b
+                const midXb = (x1 + x3) / 2;
+                const midYb = (y1 + y3) / 2;
+                geometryCtx.fillText(`b = ${b}`, midXb, midYb);
+                
+                // Сторона c
+                const midXc = (x1 + x2) / 2;
+                const midYc = (y1 + y2) / 2;
+                geometryCtx.fillText(`c = ${c}`, midXc, midYc);
+                
+                // Обновляем информацию
+                geometryInfo.textContent = `Треугольник со сторонами: a = ${a}, b = ${b}, c = ${c}`;
+            }
+            
+            // Функция рисования окружности
+            function drawCircle(problemText) {
+                // Извлекаем радиус (упрощенная логика)
+                const radiusMatch = problemText.match(/радиус[ао]м?\s*(\d+)/) || problemText.match(/\b(\d+)\s*радиус/);
+                let radius = 5; // значение по умолчанию
+                
+                if (radiusMatch) {
+                    radius = parseInt(radiusMatch[1]);
+                } else {
+                    const numbers = problemText.match(/\d+/g);
+                    if (numbers && numbers.length > 0) {
+                        radius = parseInt(numbers[0]);
+                    }
+                }
+                
+                // Рисуем окружность
+                const centerX = geometryCanvas.width / 2;
+                const centerY = geometryCanvas.height / 2;
+                const scale = Math.min(geometryCanvas.width, geometryCanvas.height) / (radius * 2) * 0.8;
+                const scaledRadius = radius * scale;
+                
+                geometryCtx.strokeStyle = '#4a6fa5';
+                geometryCtx.lineWidth = 2;
+                geometryCtx.beginPath();
+                geometryCtx.arc(centerX, centerY, scaledRadius, 0, Math.PI * 2);
+                geometryCtx.stroke();
+                
+                // Рисуем радиус
+                geometryCtx.strokeStyle = '#ff6b6b';
+                geometryCtx.setLineDash([5, 5]);
+                geometryCtx.beginPath();
+                geometryCtx.moveTo(centerX, centerY);
+                geometryCtx.lineTo(centerX + scaledRadius, centerY);
+                geometryCtx.stroke();
+                geometryCtx.setLineDash([]);
+                
+                // Подписываем радиус
+                geometryCtx.fillStyle = '#333';
+                geometryCtx.font = '14px Arial';
+                geometryCtx.textAlign = 'center';
+                geometryCtx.fillText(`R = ${radius}`, centerX + scaledRadius / 2, centerY - 10);
+                
+                // Обновляем информацию
+                geometryInfo.textContent = `Окружность с радиусом R = ${radius}`;
+            }
+            
+            // Функция рисования прямоугольника
+            function drawRectangle(problemText) {
+                // Извлекаем стороны (упрощенная логика)
+                const sides = problemText.match(/\d+/g);
+                let width = 4, height = 3; // значения по умолчанию
+                
+                if (sides && sides.length >= 2) {
+                    width = parseInt(sides[0]);
+                    height = parseInt(sides[1]);
+                }
+                
+                // Рисуем прямоугольник
+                const centerX = geometryCanvas.width / 2;
+                const centerY = geometryCanvas.height / 2;
+                const scale = Math.min(geometryCanvas.width, geometryCanvas.height) / Math.max(width, height) / 2;
+                const scaledWidth = width * scale;
+                const scaledHeight = height * scale;
+                
+                geometryCtx.strokeStyle = '#4a6fa5';
+                geometryCtx.lineWidth = 2;
+                geometryCtx.strokeRect(
+                    centerX - scaledWidth / 2,
+                    centerY - scaledHeight / 2,
+                    scaledWidth,
+                    scaledHeight
+                );
+                
+                // Подписываем стороны
+                geometryCtx.fillStyle = '#333';
+                geometryCtx.font = '14px Arial';
+                geometryCtx.textAlign = 'center';
+                
+                // Ширина
+                geometryCtx.fillText(`a = ${width}`, centerX, centerY - scaledHeight / 2 - 10);
+                
+                // Высота
+                geometryCtx.fillText(`b = ${height}`, centerX - scaledWidth / 2 - 10, centerY);
+                
+                // Обновляем информацию
+                geometryInfo.textContent = `Прямоугольник со сторонами: a = ${width}, b = ${height}`;
+            }
+            
+            // Функция рисования квадрата
+            function drawSquare(problemText) {
+                // Извлекаем сторону (упрощенная логика)
+                const sideMatch = problemText.match(/\d+/g);
+                let side = 4; // значение по умолчанию
+                
+                if (sideMatch && sideMatch.length > 0) {
+                    side = parseInt(sideMatch[0]);
+                }
+                
+                // Рисуем квадрат
+                const centerX = geometryCanvas.width / 2;
+                const centerY = geometryCanvas.height / 2;
+                const scale = Math.min(geometryCanvas.width, geometryCanvas.height) / (side * 2) * 0.8;
+                const scaledSide = side * scale;
+                
+                geometryCtx.strokeStyle = '#4a6fa5';
+                geometryCtx.lineWidth = 2;
+                geometryCtx.strokeRect(
+                    centerX - scaledSide / 2,
+                    centerY - scaledSide / 2,
+                    scaledSide,
+                    scaledSide
+                );
+                
+                // Подписываем сторону
+                geometryCtx.fillStyle = '#333';
+                geometryCtx.font = '14px Arial';
+                geometryCtx.textAlign = 'center';
+                geometryCtx.fillText(`a = ${side}`, centerX, centerY - scaledSide / 2 - 10);
+                
+                // Обновляем информацию
+                geometryInfo.textContent = `Квадрат со стороной a = ${side}`;
+            }
+            
+            // Функция обновления анализа задачи
+            function updateAnalysis(problemText) {
+                let analysisHTML = '<h3>Анализ задачи:</h3>';
+                
+                if (problemText.includes('график') || problemText.includes('функци') || problemText.includes('y =')) {
+                    analysisHTML += `
+                        <p><strong>Тип задачи:</strong> Построение графика функции</p>
+                        <p><strong>Рекомендации:</strong> Убедитесь, что функция определена на всей области построения.</p>
+                        <p><strong>Дополнительно:</strong> Для более сложных функций используйте точное математическое обозначение.</p>
+                    `;
+                } else if (problemText.includes('треугольник')) {
+                    analysisHTML += `
+                        <p><strong>Тип задачи:</strong> Геометрическая задача (треугольник)</p>
+                        <p><strong>Рекомендации:</strong> Проверьте условие существования треугольника (сумма любых двух сторон больше третьей).</p>
+                        <p><strong>Дополнительно:</strong> Для вычисления площади можно использовать формулу Герона.</p>
+                    `;
+                } else if (problemText.includes('окружность')) {
+                    analysisHTML += `
+                        <p><strong>Тип задачи:</strong> Геометрическая задача (окружность)</p>
+                        <p><strong>Рекомендации:</strong> Обратите внимание на радиус и центр окружности.</p>
+                        <p><strong>Дополнительно:</strong> Длина окружности: L = 2πR, площадь: S = πR²</p>
+                    `;
+                } else {
+                    analysisHTML += `
+                        <p><strong>Тип задачи:</strong> Не определен</p>
+                        <p><strong>Рекомендации:</strong> Попробуйте сформулировать задачу более четко, используя математические термины.</p>
+                        <p><strong>Примеры:</strong> "построить график функции y = x²", "найти площадь треугольника со сторонами 3, 4, 5"</p>
+                    `;
+                }
+                
+                analysisInfo.innerHTML = analysisHTML;
+            }
+        });
+    </script>
+</body>
+</html>
